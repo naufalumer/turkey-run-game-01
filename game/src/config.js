@@ -1,12 +1,9 @@
-// Gobble Run — every tuning number and colour in one place.
-// The playfield is a fixed 1280x720 logical area; the renderer scales it to the
-// window, so no rule below depends on the screen size. The turkey runs left to
-// right through three zones of one farm: Farmyard, Barn, Kitchen. Freedom is the
-// forest gate at ESCAPE_DISTANCE metres.
+// Gobble Run v2 — every tuning number and colour in one place.
+// The world is real 3D now: metres, not pixels. The turkey runs forward
+// down -Z through four zones of one farm (Farmyard, Barn, Kitchen, Woods)
+// toward the forest gate at ESCAPE_DISTANCE. Three lanes (x = -2.4, 0, 2.4);
+// obstacles either span all lanes (jump them) or own one lane (dodge them).
 
-export const FIELD = { width: 1280, height: 720, groundY: 648 };
-
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
 export const STEP = 1 / 60;
 
 /** Metres from the farmhouse door to the forest gate: reaching it is the escape. */
@@ -15,32 +12,45 @@ export const ESCAPE_DISTANCE = 1500;
 /** The farmer starts this far behind the turkey, in metres; 0 means caught. */
 export const START_GAP = 30;
 
+/** Lane centres, left to right. */
+export const LANES = [-2.4, 0, 2.4];
+
+/** How far ahead items appear, and how far behind the camera they vanish. */
+export const SPAWN_Z = -78;
+export const DESPAWN_Z = 12;
+
 export const TURKEY = {
-  x: 300,
-  width: 64,
-  height: 62,
   /** Seconds of mercy after a stumble, during which nothing else can hurt the turkey. */
   mercy: 1.4,
   /** Extra jump height while the gravy shield holds. */
   shieldJump: 1.15,
+  /** Body half extents used for collision (x, y, z). */
+  halfWidth: 0.42,
+  height: 1.05,
+  slideHeight: 0.5,
 };
 
 export const RUN = {
-  /** World speed at the start, in px per second. */
-  startSpeed: 330,
+  /** World speed at the start, in metres per second. */
+  startSpeed: 9,
   /** World speed at the forest gate. */
-  topSpeed: 580,
+  topSpeed: 16.5,
   /** Seconds of play before the speed stops growing. */
   rampSeconds: 75,
-  /** Gravity and jump, in px per second (squared for gravity). */
-  gravity: 2500,
-  jumpVelocity: 1020,
-  doubleJumpVelocity: 900,
-  /** How long a slide lasts, and how low the turkey ducks while sliding. */
+  /** Gravity and jump, in m/s (squared for gravity). */
+  gravity: 30,
+  jumpVelocity: 11,
+  doubleJumpVelocity: 9.5,
+  /** How long a slide lasts. */
   slideSeconds: 0.7,
-  slideHeight: 30,
+  /** Lane switch: seconds to slide across, and the whoosh speed. */
+  laneSeconds: 0.16,
+  /** Dash (Shift): burst speed multiplier, duration, cooldown. */
+  dashMultiplier: 1.45,
+  dashSeconds: 1.1,
+  dashCooldown: 5,
   /** Metres the turkey gains per second of running, at the current speed. */
-  metresPerPixel: 1 / 42,
+  metresPerPixel: 1,
 };
 
 /** The farmer: he closes in when the turkey stumbles and falls back when it hides or sprints. */
@@ -54,42 +64,52 @@ export const FARMER = {
   /** A clean run of this many seconds earns a sprint burst that opens the gap. */
   sprintAfter: 6,
   sprintBonus: 6,
+  /** His z sits this far behind the turkey plus gap * gapScale. */
+  baseZ: 3.2,
+  gapScale: 0.42,
 };
 
 export const HEARTS = 3;
 export const MAX_HEARTS = 4;
 
-/** Obstacles. `gap` is the minimum clear run, in px, after one spawns. */
+/**
+ * Obstacles. `span` means it blocks every lane (jump it); otherwise it owns
+ * one lane (dodge it, or jump it). `slide` means it hangs low: slide under it.
+ * width/depth are in metres; height is the top of its hitbox above the ground.
+ */
 export const OBSTACLES = {
-  fence: { width: 46, height: 74, kind: 'fence', jump: true, gap: 300 },
-  haybale: { width: 84, height: 62, kind: 'haybale', jump: true, gap: 320 },
-  mud: { width: 130, height: 14, kind: 'mud', jump: true, gap: 280 },
-  pumpkin: { width: 56, height: 52, kind: 'pumpkin', jump: true, gap: 340, rollSpeed: 150 },
-  crate: { width: 72, height: 72, kind: 'crate', jump: true, gap: 300 },
-  pitchfork: { width: 30, height: 96, kind: 'pitchfork', jump: true, gap: 320 },
-  oven: { width: 96, height: 136, kind: 'oven', jump: true, gap: 380 },
-  knife: { width: 34, height: 190, kind: 'knife', swing: true, gap: 360 },
-  pot: { width: 78, height: 58, kind: 'pot', jump: true, gap: 300 },
+  fence: { width: 1.1, depth: 0.5, height: 1.15, span: true, gap: 26 },
+  haybale: { width: 1.5, depth: 1.2, height: 1.05, span: true, gap: 28 },
+  mud: { width: 2.0, depth: 2.4, height: 0.12, span: false, gap: 24 },
+  pumpkin: { width: 0.9, depth: 0.9, height: 0.85, span: false, gap: 30, rollSpeed: 3.2 },
+  crate: { width: 1.2, depth: 1.2, height: 1.15, span: true, gap: 26 },
+  pitchfork: { width: 0.5, depth: 0.5, height: 1.5, span: false, gap: 28 },
+  oven: { width: 1.7, depth: 1.4, height: 1.7, span: true, gap: 32 },
+  knife: { width: 0.6, depth: 0.6, height: 3.1, span: false, swing: true, gap: 30 },
+  pot: { width: 1.3, depth: 1.1, height: 0.95, span: true, gap: 26 },
   /** A low branch to slide under: it hangs above the ground, so a standing turkey hits it and a sliding one passes beneath. */
-  branch: { width: 60, height: 46, kind: 'branch', slide: true, gap: 300, hangHeight: 100 },
+  branch: { width: 1.1, depth: 0.6, height: 1.35, hangBottom: 0.62, span: false, slide: true, gap: 26 },
+  /** A rolling cart that comes down one lane: dodge it, never jump it (it is too tall). */
+  cart: { width: 1.6, depth: 2.2, height: 1.5, span: false, gap: 34, rollSpeed: 4.5 },
 };
 
 /** Which obstacles each zone throws, and how often, in seconds between spawns. */
 export const ZONES = [
-  { name: 'Farmyard', from: 0, to: 500, obstacles: ['fence', 'haybale', 'mud', 'pumpkin', 'branch'], interval: 1.35, minInterval: 0.75 },
-  { name: 'Barn', from: 500, to: 1000, obstacles: ['crate', 'pitchfork', 'haybale', 'fence', 'branch'], interval: 1.3, minInterval: 0.75 },
-  { name: 'Kitchen', from: 1000, to: 1500, obstacles: ['oven', 'knife', 'pot', 'crate'], interval: 1.3, minInterval: 0.75 },
+  { name: 'Farmyard', from: 0, to: 400, obstacles: ['fence', 'haybale', 'mud', 'pumpkin', 'branch'], interval: 1.25, minInterval: 0.7, sky: 0xf7b733, fog: 0xf2a65e, ground: 'grass' },
+  { name: 'Barn', from: 400, to: 800, obstacles: ['crate', 'pitchfork', 'haybale', 'fence', 'branch', 'cart'], interval: 1.2, minInterval: 0.68, sky: 0xe8963c, fog: 0xd97b3f, ground: 'wood' },
+  { name: 'Kitchen', from: 800, to: 1200, obstacles: ['oven', 'knife', 'pot', 'crate', 'cart'], interval: 1.2, minInterval: 0.68, sky: 0x8a5a34, fog: 0x6b4a30, ground: 'checker' },
+  { name: 'Woods', from: 1200, to: 1500, obstacles: ['fence', 'cart', 'pitchfork', 'pumpkin', 'branch', 'mud'], interval: 1.15, minInterval: 0.65, sky: 0x5e7a4a, fog: 0x4a5e3a, ground: 'forest' },
 ];
 
 export const PICKUPS = {
-  corn: { size: 30, points: 10, interval: 1.1 },
-  goldenCorn: { size: 34, points: 50, interval: 7.5 },
-  gravy: { size: 36, shieldSeconds: 5, interval: 16 },
-  feather: { size: 30, interval: 24 },
+  corn: { size: 0.55, points: 10, interval: 1.1 },
+  goldenCorn: { size: 0.6, points: 50, interval: 7.5 },
+  gravy: { size: 0.65, shieldSeconds: 5, interval: 16 },
+  feather: { size: 0.55, interval: 24 },
 };
 
 /** Haystacks to hide in: the farmer runs past while the turkey is tucked inside. */
-export const HAYSTACK = { width: 110, height: 88, interval: 13, hideSeconds: 2.2 };
+export const HAYSTACK = { width: 2.0, depth: 1.8, height: 1.5, interval: 13 };
 
 /** Points per metre run, and the bonus for escaping with hearts left. */
 export const SCORE = { perMetre: 2, escapeBonus: 500, heartBonus: 150 };

@@ -1,17 +1,23 @@
-// Gobble Run — a turkey escape game for make.fun's turkey-run-game-01 bounty
+// Gobble Run v2 — a 3D turkey escape game for make.fun's turkey-run-game-01 bounty
 // (Node 22, standard library only). The game is this directory's game/ folder:
 // plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request). This program hands it in: it
-// copies game/ and screenshots/ from beside this file to /output and writes
-// /output/dossier.json, the summary the judge reads, with the vendored make.fun
-// library.
+// modules, Three.js vendored under game/vendor/, no network request). This program
+// hands it in: it copies game/ and screenshots/ from beside this file to /output
+// and writes /output/dossier.json, the summary the judge reads, with the vendored
+// make.fun library.
 //
 // The game: Gobble the turkey runs 1500m from the farmhouse door to the forest
-// gate while the farmer chases him, jumping fences, hay bales, pumpkins, crates
-// and ovens, sliding under low obstacles, dodging a swinging carving knife,
-// grabbing corn, and hiding in haystacks to shake the farmer off. Three zones
-// (Farmyard, Barn, Kitchen), three hearts, a gravy shield, and two endings:
-// escaped, or caught and served for Thanksgiving.
+// gate while Farmer Crumb chases him, through four zones (Farmyard, Barn,
+// Kitchen, Woods). Third-person 3D: three lanes to switch between, jump and
+// double jump over fences, hay bales, crates and ovens, slide under low
+// branches, dodge a swinging carving knife and rolling carts, grab corn, dash
+// with Shift, and hide in haystacks to shake the farmer off. Four cameras
+// (follow, side, orbit, top) on C — the follow camera pulls up and back when
+// the farmer closes in, so he looms in frame behind the turkey instead of
+// ducking under the lens. Synthesized background music, farm ambience and
+// sound effects, and two endings: escaped, or caught and served for
+// Thanksgiving. Verified headless: 60 s autopilot playthrough, 0 JS errors,
+// no external requests; the staged autopilot escapes at 1500 m with 3 hearts.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

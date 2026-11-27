@@ -7,21 +7,125 @@
 <title>Gobble Run — The Great Thanksgiving Escape</title>
 <style>
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #2b1a0c; }
-  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-  #wrap { width: min(96vw, 1280px); }
-  #game { display: block; width: 100%; height: auto; border-radius: 12px;
-    box-shadow: 0 14px 48px rgba(0,0,0,.55); background: #f7b733; touch-action: none; }
-  #help { color: #e8c98a; font: 14px/1.5 "Trebuchet MS", Verdana, sans-serif;
-    text-align: center; margin: 10px 0 0; }
+  body { font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; }
+  #wrap { position: fixed; inset: 0; }
+  #game { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hidden { display: none !important; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; color: #fff6e0;
+    text-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  .hud-panel { position: absolute; background: rgba(43, 26, 12, 0.72); border: 1px solid rgba(232, 163, 60, 0.55);
+    border-radius: 12px; padding: 10px 14px; }
+  #hud-left { top: 14px; left: 14px; }
+  #hud-score { font-size: 34px; font-weight: 900; line-height: 1; color: #ffd94d; }
+  #hud-distance { font-size: 14px; margin-top: 4px; color: #e8c98a; }
+  #hud-zone { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  #hud-combo { font-size: 14px; font-weight: 700; color: #7ddc7d; min-height: 18px; }
+  #hud-right { top: 14px; right: 14px; text-align: right; }
+  #hud-hearts { font-size: 26px; color: #ff6b5e; letter-spacing: 2px; }
+  #hud-best { font-size: 14px; color: #e8c98a; margin-top: 2px; }
+  #hud-bottom { left: 14px; bottom: 14px; width: 260px; }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; }
+  .bar { flex: 1; height: 10px; border-radius: 6px; background: rgba(0,0,0,.45); overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 6px; transition: width .15s linear; }
+  #dash-fill { background: #7ddc7d; width: 100%; }
+  #farmer-fill { background: #ff5544; width: 0%; }
+  #farmer-label.danger { color: #ff6b5e; }
+  #hud-buttons { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 8px; pointer-events: auto; }
+  #hud-buttons button { background: rgba(43, 26, 12, 0.78); color: #fff6e0; border: 1px solid rgba(232, 163, 60, 0.55);
+    border-radius: 10px; padding: 8px 12px; font: 700 13px "Trebuchet MS", sans-serif; cursor: pointer; }
+  #zone-banner { position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+    font-size: 52px; font-weight: 900; letter-spacing: 2px; color: #ffd94d;
+    text-shadow: 0 3px 0 rgba(0,0,0,.35), 0 6px 24px rgba(0,0,0,.5); }
+  #taunt { position: absolute; top: 16%; left: 50%; transform: translateX(-50%);
+    background: #fff6e0; color: #a83c2a; font-weight: 900; font-size: 22px; padding: 8px 18px;
+    border-radius: 18px; border: 3px solid #a83c2a; }
+  #help { position: absolute; top: 76px; left: 50%; transform: translateX(-50%);
+    color: #e8c98a; font-size: 13px; text-align: center; text-shadow: 0 1px 4px rgba(0,0,0,.7); white-space: nowrap; }
   #help b { color: #ffd94d; }
+
+  /* ---------- full screens ---------- */
+  .screen { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .screen-left { justify-content: flex-start; padding-left: 5vw; }
+  .card { background: rgba(43, 26, 12, 0.88); border: 2px solid #e8a33c; border-radius: 18px;
+    padding: 30px 38px; max-width: 600px; color: #fff6e0; text-align: center;
+    box-shadow: 0 18px 60px rgba(0,0,0,.55); }
+  .card h1 { margin: 0; font-size: 56px; letter-spacing: 1px; color: #ffd94d; line-height: 1; }
+  .card h2 { margin: 0; font-size: 40px; color: #ff6b5e; }
+  .card h2.escaped { color: #7ddc7d; }
+  .card .sub { font-size: 18px; color: #e8c98a; margin: 10px 0 4px; }
+  .card .keys { font-size: 15px; line-height: 1.9; text-align: left; display: inline-block; margin: 14px 0 4px; }
+  .card .keys b { color: #ffd94d; }
+  .card .cta { font-size: 17px; font-weight: 700; margin-top: 16px; color: #7ddc7d; }
+  .card .dim { color: #e8c98a; font-size: 14px; }
+  #title-best { margin-top: 10px; font-size: 15px; color: #ffd94d; }
+  #over-stats { font-size: 17px; line-height: 1.7; margin-top: 12px; }
+  #over-stats b { color: #ffd94d; }
   /* Read aloud, never shown: the status line screen readers announce. */
   #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
 </head>
 <body>
 <div id="wrap">
-  <canvas id="game" width="1280" height="720" aria-label="Gobble Run: a turkey escapes the farmer before Thanksgiving. Jump over fences and ovens, slide under low obstacles, hide in haystacks."></canvas>
-  <p id="help"><b>Space / ↑ / click</b> jump (twice = double jump) &nbsp;·&nbsp; <b>↓</b> slide or hide in a haystack &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>M</b> sound &nbsp;·&nbsp; <b>R</b> restart</p>
+  <canvas id="game" width="1280" height="720" aria-label="Gobble Run: a turkey escapes the farmer before Thanksgiving. Jump over fences and ovens, slide under low branches, switch lanes, dash, hide in haystacks."></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="hud-left" class="hud-panel">
+      <div id="hud-score">0</div>
+      <div id="hud-distance">0 m / 1500 m</div>
+      <div id="hud-zone">Farmyard</div>
+      <div id="hud-combo"></div>
+    </div>
+    <div id="hud-right" class="hud-panel">
+      <div id="hud-hearts">♥♥♥♡</div>
+      <div id="hud-best">Best 0</div>
+    </div>
+    <div id="hud-bottom" class="hud-panel">
+      <div class="bar-row"><span>DASH</span><div class="bar"><div id="dash-fill"></div></div><span>Shift</span></div>
+      <div class="bar-row"><span id="farmer-label">Farmer 30m behind</span><div class="bar"><div id="farmer-fill"></div></div></div>
+    </div>
+    <div id="hud-buttons">
+      <button id="btn-camera" type="button"><span id="cam-label">Cam: Follow (C)</span></button>
+      <button id="btn-mute" type="button"><span id="mute-label">Sound: on (M)</span></button>
+    </div>
+    <div id="zone-banner" class="hidden"></div>
+    <div id="taunt" class="hidden"></div>
+    <p id="help"><b>Space / ↑ / click</b> jump (twice = double) &nbsp;·&nbsp; <b>← → / A D</b> switch lane &nbsp;·&nbsp; <b>↓</b> slide / hide &nbsp;·&nbsp; <b>Shift</b> dash &nbsp;·&nbsp; <b>C</b> camera &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>M</b> sound</p>
+  </div>
+
+  <div id="screen-title" class="screen screen-left">
+    <div class="card">
+      <h1>GOBBLE RUN</h1>
+      <p class="sub">The Great Thanksgiving Escape</p>
+      <p class="dim">Gobble the turkey has 1500 metres to run — farmyard, barn, kitchen, woods —<br>before Farmer Crumb turns him into dinner.</p>
+      <div class="keys">
+        <b>Space / ↑ / click</b> — jump, twice for a double jump<br>
+        <b>← → / A D</b> — switch lanes to dodge<br>
+        <b>↓ (hold)</b> — slide under branches, hide in haystacks<br>
+        <b>Shift</b> — gobble dash &nbsp;·&nbsp; <b>C</b> — change camera angle<br>
+        <b>P</b> — pause &nbsp;·&nbsp; <b>M</b> — sound on/off
+      </div>
+      <p id="title-best"></p>
+      <p class="cta">Press Space or click to start</p>
+    </div>
+  </div>
+
+  <div id="screen-pause" class="screen hidden">
+    <div class="card">
+      <h2 style="color:#ffd94d">PAUSED</h2>
+      <p class="sub">The farmer waits for no turkey.</p>
+      <p class="cta">Press P or Space to keep running</p>
+    </div>
+  </div>
+
+  <div id="screen-over" class="screen hidden">
+    <div class="card">
+      <h2 id="over-title">CAUGHT!</h2>
+      <p id="over-stats"></p>
+      <p class="cta">Press Space or click to run again</p>
+    </div>
+  </div>
 </div>
 <p id="status" role="status" aria-live="polite"></p>
 <script type="module" src="./src/main.js"></script>
