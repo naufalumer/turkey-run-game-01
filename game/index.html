@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Gobble Run — The Great Thanksgiving Escape</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #2b1a0c; }
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+  #wrap { width: min(96vw, 1280px); }
+  #game { display: block; width: 100%; height: auto; border-radius: 12px;
+    box-shadow: 0 14px 48px rgba(0,0,0,.55); background: #f7b733; touch-action: none; }
+  #help { color: #e8c98a; font: 14px/1.5 "Trebuchet MS", Verdana, sans-serif;
+    text-align: center; margin: 10px 0 0; }
+  #help b { color: #ffd94d; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720" aria-label="Gobble Run: a turkey escapes the farmer before Thanksgiving. Jump over fences and ovens, slide under low obstacles, hide in haystacks."></canvas>
+  <p id="help"><b>Space / ↑ / click</b> jump (twice = double jump) &nbsp;·&nbsp; <b>↓</b> slide or hide in a haystack &nbsp;·&nbsp; <b>P</b> pause &nbsp;·&nbsp; <b>M</b> sound &nbsp;·&nbsp; <b>R</b> restart</p>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
