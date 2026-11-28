@@ -97,8 +97,8 @@ export const OBSTACLES = {
 export const ZONES = [
   { name: 'Farmyard', from: 0, to: 400, obstacles: ['fence', 'haybale', 'mud', 'pumpkin', 'branch'], interval: 1.25, minInterval: 0.7, sky: 0xf7b733, fog: 0xf2a65e, ground: 'grass' },
   { name: 'Barn', from: 400, to: 800, obstacles: ['crate', 'pitchfork', 'haybale', 'fence', 'branch', 'cart'], interval: 1.2, minInterval: 0.68, sky: 0xe8963c, fog: 0xd97b3f, ground: 'wood' },
-  { name: 'Kitchen', from: 800, to: 1200, obstacles: ['oven', 'knife', 'pot', 'crate', 'cart'], interval: 1.2, minInterval: 0.68, sky: 0x8a5a34, fog: 0x6b4a30, ground: 'checker' },
-  { name: 'Woods', from: 1200, to: 1500, obstacles: ['fence', 'cart', 'pitchfork', 'pumpkin', 'branch', 'mud'], interval: 1.15, minInterval: 0.65, sky: 0x5e7a4a, fog: 0x4a5e3a, ground: 'forest' },
+  { name: 'Kitchen', from: 800, to: 1200, obstacles: ['oven', 'knife', 'pot', 'crate', 'cart'], interval: 1.2, minInterval: 0.68, sky: 0xf7d9a8, fog: 0xe8c9a0, ground: 'checker' },
+  { name: 'Woods', from: 1200, to: 1500, obstacles: ['fence', 'cart', 'pitchfork', 'pumpkin', 'branch', 'mud'], interval: 1.15, minInterval: 0.65, sky: 0x7ba05e, fog: 0x5e7a4a, ground: 'forest' },
 ];
 
 export const PICKUPS = {
@@ -131,12 +131,12 @@ export const PALETTE = {
   barnDark: '#7e2c1e',
   kitchenWall: '#e8d9b8',
   kitchenFloor: '#8a5a34',
-  turkeyBody: '#8a5230',
-  turkeyBelly: '#d9a05b',
-  turkeyTail: ['#a0522d', '#d2691e', '#e8a33c', '#c96a2e'],
-  turkeyHead: '#5b7fa6',
-  turkeyWattle: '#e5534b',
-  turkeyBeak: '#f2c94c',
+  turkeyBody: '#c07a32',
+  turkeyBelly: '#f2d5a0',
+  turkeyTail: ['#d95a1e', '#e07820', '#f2b234', '#e88a2e', '#c94a1e'],
+  turkeyHead: '#5b9bd5',
+  turkeyWattle: '#f0554b',
+  turkeyBeak: '#ffc93c',
   farmerShirt: '#4a6fa5',
   farmerOveralls: '#3a5a8a',
   farmerSkin: '#e8b98a',

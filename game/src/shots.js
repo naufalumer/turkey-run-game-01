@@ -127,6 +127,14 @@ export function stageShot(name, world) {
     if (events & (EVENT_CAUGHT | EVENT_ESCAPED)) break;
     if (name === 'kitchen' && world.state.distance >= 1080) break;
   }
+  // v3: in the play shot the farmer looms right behind the turkey (gap 4 m),
+  // so the chase — the heart of the game — is actually in the frame. (The
+  // camera pulls back as he closes in, so a smaller gap puts him further
+  // ahead of the lens, not closer under it.)
+  if (name === 'play') {
+    world.state.farmer.gap = 4;
+    world.state.farmer.z = 3.2 + 4 * 0.42;
+  }
   const over = world.state.caught || world.state.escaped;
   return {
     screen: over ? SCREEN_OVER : SCREEN_PLAY,
